@@ -6,6 +6,13 @@
 - 주소: https://taetaego.github.io/Achievements/
 - 영상: https://www.youtube.com/@taetaego
 
+## 언어
+
+한국어, English, Español (Latinoamérica), Português (Brasil), Polski로 볼 수 있습니다.
+맨 위 주소로 들어오면 휴대폰이나 브라우저의 언어 설정을 보고 맞는 언어를 엽니다. 그 밖의 언어는 영어로 엽니다. 위치는 묻지 않습니다.
+오른쪽 위 언어 단추로 바꾸면 그 언어를 기억합니다. 한 언어로 바로 열려면 `/ko/` `/en/` `/es/` `/pt/` `/pl/`을 씁니다.
+영상은 모두 한국어이고, 자막이 있는 영상은 자막을 켠 채 틉니다.
+
 ## 어떻게 돌아가나
 
 서버도 계정도 없는 정적 페이지입니다. 방문자가 고른 답은 그 사람 브라우저에만 남고 어디로도 보내지 않습니다.
@@ -13,11 +20,13 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `index.html` | 글과 배지 100개. 자바스크립트가 꺼져 있어도 읽힙니다 |
+| `index.html` | 처음 들어오는 문. 폰 언어를 보고 맞는 언어로 보냅니다. 자바스크립트가 꺼져 있으면 한국어로 읽힙니다 |
+| `ko/` `en/` `es/` `pt/` `pl/` | 언어마다 한 쪽. 글과 배지 100개가 들어 있어 자바스크립트가 꺼져 있어도 읽힙니다 |
+| `js/lang.js` | 어느 언어로 열지 고르고, 고른 언어를 기억합니다 |
 | `css/style.css` | 모양. 색, 글자 크기, 간격은 맨 위 `:root` 한 곳에 있습니다 |
 | `js/globe.js` | 안개 낀 지구본(WebGL2). WebGL이 안 되면 `img/still.webp`를 보여 줍니다 |
 | `js/app.js` | 세기, 결과 카드, 도감, 영상 |
-| `js/data.js` | 업적 100개와 여행 여섯 번의 길 |
+| `js/data-ko.js` 등 다섯 개 | 업적 100개와 여행 여섯 번의 길. 언어마다 하나 |
 
 내 컴퓨터에서 보려면 이 폴더에서 `python3 -m http.server`를 실행하고 `http://localhost:8000`을 엽니다.
 
@@ -29,6 +38,7 @@
 | 땅 모양 | [Natural Earth](https://www.naturalearthdata.com/) | 퍼블릭 도메인 |
 | 제목 글꼴 | [Cafe24 Ohsquare](https://fonts.cafe24.com/) | SIL OFL 1.1, `licenses/Cafe24Ohsquare-OFL.txt` |
 | 본문 글꼴 | [Pretendard](https://github.com/orioncactus/pretendard) | SIL OFL 1.1, `licenses/Pretendard-OFL.txt` |
+| 제목 글꼴(한국어 밖) | [Rubik](https://github.com/googlefonts/rubik) | SIL OFL 1.1, `licenses/Rubik-OFL.txt` |
 | 아이콘 | [Material Symbols](https://github.com/google/material-design-icons) | Apache 2.0, `licenses/MaterialSymbols-Apache-2.0.txt` |
 
 글꼴은 이 페이지에 나오는 글자만 남기고 줄인 것이라 파일 안의 이름을 Dogam Title, Dogam Text로 바꿨습니다.

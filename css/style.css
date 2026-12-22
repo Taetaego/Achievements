@@ -3,6 +3,18 @@
 @font-face { font-family: "Ohsquare Site"; src: url("../font/ohsquare.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Pretendard Site"; src: url("../font/pretendard-500.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
 @font-face { font-family: "Pretendard Site"; src: url("../font/pretendard-700.woff2") format("woff2"); font-weight: 700 900; font-display: swap; }
+/* 한국어가 아닌 네 언어. 제목 글꼴은 굵은 판 하나뿐이라 보통 굵기(400) 자리에 그대로 쓴다 */
+@font-face { font-family: "Latin Title"; src: url("../font/latin-title.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Latin Text"; src: url("../font/latin-500.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
+@font-face { font-family: "Latin Text"; src: url("../font/latin-700.woff2") format("woff2"); font-weight: 700 900; font-display: swap; }
+/* 위 글꼴이 오기 전에 잠깐 쓰는 기기 글꼴. 폭을 본 글꼴에 맞춰 두어야 글꼴이 바뀔 때 여행 단추가 밀리지 않는다(맞추기 전 19px 움직임).
+   비율은 네 언어 단추와 제목 글로 잰 평균: 본 글꼴 폭 / 기기 글꼴 폭 */
+@font-face { font-family: "Wait A"; src: local("Arial"), local("ArialMT"); font-weight: 400 600; size-adjust: 101.4%; }
+@font-face { font-family: "Wait A"; src: local("Arial Bold"), local("Arial-BoldMT"); font-weight: 700 900; size-adjust: 100.2%; }
+@font-face { font-family: "Wait R"; src: local("Roboto Medium"), local("Roboto-Medium"); font-weight: 400 600; size-adjust: 101.5%; }
+@font-face { font-family: "Wait R"; src: local("Roboto Bold"), local("Roboto-Bold"); font-weight: 700 900; size-adjust: 104.9%; }
+@font-face { font-family: "Wait Title A"; src: local("Arial Bold"), local("Arial-BoldMT"); size-adjust: 103.9%; }
+@font-face { font-family: "Wait Title R"; src: local("Roboto Bold"), local("Roboto-Bold"); size-adjust: 109.8%; }
 
 :root {
   /* 밤 */
@@ -21,13 +33,13 @@
   /* 글자 */
   --display: "Ohsquare Site", "Pretendard Site", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --body: "Pretendard Site", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-  --f-xs: 13px; --f-s: 14px; --f-m: 17px; --f-l: 20px; --f-xl: 25px; --f-day: 25px; --f-ask: 32px; --f-h2: 50px; --f-h1: 112px; --f-num: 104px;
+  --f-xs: 13px; --f-s: 14px; --f-m: 17px; --f-l: 20px; --f-xl: 25px; --f-day: 25px; --f-ask: 32px; --f-h2: 50px; --f-h1: 112px; --f-num: 104px; --f-scene: var(--f-xl); --f-rank: var(--f-xl);
   /* 간격, 모서리, 높이 */
   --s0: 0; --s-pix: 1px; --s-hair: 3px; --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px; --s9: 112px; --none: 0;
   --r-xs: 2px; --r-s: 8px; --r-m: 12px; --r-l: 24px; --r-round: 50%; --r-track: 14px;
   --h-btn: 54px; --h-knob: 44px; --h-chip: 44px; --h-full: 100%; --h-hero: max(680px, 100svh); --h-cloud: 300px; --cloud-up: -150px; --sky-more: -146px;
   --h-quiz: 616px; --h-cell: 10px; --h-ask-text: 88px; --h-last: 70px; --h-name: 40px; --h-range: 460px; --h-track: 28px; --h-dot: 20px; --h-shape: 18px; --h-ic: 20px; --h-ic-l: 24px;
-  --h-fact: 78px; --h-sc-name: 62px; --h-place: 24px; --h-badge: 72px; --h-badge-ask: 148px; --h-badge-sc: 64px; --h-tip: 44px; --h-done-tip: 63px; --h-line: 92px; --h-here: 48px; --h-screen: auto; --h-trip: 58px; --h-friend: 28px;
+  --h-fact: 78px; --h-sc-name: 62px; --h-place: 24px; --h-badge: 72px; --h-badge-ask: 148px; --h-badge-sc: 64px; --h-tip: 44px; --h-done-tip: 63px; --h-line: 92px; --h-here: 48px; --h-screen: auto; --h-trip: 58px; --h-friend: 28px; --w-pin: 104px; --w-card: 268px; --w-here: 216px;
   --gut: 48px; --wrap: 1280px;
   /* 크게 보기의 카드: 화면이 높을수록 커진다(보조 모니터에 띄워 두고 멀리서 보는 화면) */
   --f-show: max(var(--f-xl), 2.6vh); --f-show-s: max(var(--f-s), 1.5vh); --w-show: max(420px, 46vh); --h-badge-show: max(var(--h-badge), 7.8vh); --h-show-fact: max(44px, 4.6vh);
@@ -41,10 +53,11 @@
     --h-hero: max(600px, 100svh); --h-cloud: 190px; --cloud-up: -84px; --sky-more: -102px; --h-quiz: 560px; --h-badge-ask: 140px; --h-range: 270px; --f-day: 20px; --h-badge: 64px; --h-ask-text: 76px; --h-btn: 52px; --h-show-fact: 63px;
   }
 }
-@media (max-width: 359px) { :root { --f-h1: 38px; --h-ask-text: 110px; --h-badge-ask: 72px; --h-last: 114px; } }
+@media (max-width: 374px) { :root { --f-h1: 42px; --f-day: 18px; } }
+@media (max-width: 359px) { :root { --f-h1: 36px; --f-day: 16px; --h-ask-text: 110px; --h-badge-ask: 72px; --h-last: 114px; } }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { background: var(--night); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html { background: var(--night); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }   /* 안드로이드의 파란 누름 네모가 화면이 커지는 동안 엉뚱한 자리에 남는다. 누른 느낌은 아래 :active로 준다 */
 body { margin: var(--none); background: var(--fog); color: var(--ink); font-family: var(--body); font-weight: 500; font-size: var(--f-m); line-height: 1.65; word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, p, ol, ul, dl, dd, figure { margin: var(--none); padding: var(--none); }
 ol, ul { list-style: none; }
@@ -71,6 +84,7 @@ img, canvas, svg { display: block; }
 .ghost { background: var(--veil); border-color: var(--hair-2); color: var(--snow); }
 .slate { background: var(--night-3); color: var(--snow); border-color: var(--night-line); }
 .line { border-color: var(--hair-2); color: var(--snow); }
+:is(button, a, summary):active { opacity: .75; }
 .btn:active, .knob:active, .pin:active .badge { transform: translateY(1px); }
 .btn[disabled], .mini[disabled] { opacity: .45; cursor: default; }
 @media (hover: hover) and (pointer: fine) {
@@ -80,6 +94,7 @@ img, canvas, svg { display: block; }
   .chip:hover { background: var(--fog-lift); }
   .pin:hover { background: var(--fog-lift); }
   .trip:hover b { color: var(--sun-2); }
+  .lang a:hover { background: var(--night-3); }
   .day:hover span { color: var(--sun-2); }
 }
 
@@ -106,7 +121,7 @@ img, canvas, svg { display: block; }
 /* 자바스크립트를 끈 화면: 눌러도 안 되는 것은 보이지 않게 한다(noscript 안의 .no-js는 끈 화면에만 있다) */
 body:has(.no-js) :is(.deck, .count, .skip, a[href="#quiz"], .chips, .mine, .scene-side) { display: none; }
 .hero-go { display: flex; gap: var(--s3); margin-top: var(--s6); }
-.deck { position: relative; z-index: 3; pointer-events: none; display: grid; grid-template-columns: 216px minmax(0, 1fr) auto; align-items: center; gap: var(--s5); padding-bottom: var(--s9); }
+.deck { position: relative; z-index: 3; pointer-events: none; display: grid; grid-template-columns: var(--w-here) minmax(0, 1fr) auto; align-items: center; gap: var(--s5); padding-bottom: var(--s9); }
 .here { display: grid; grid-template-columns: auto 1fr; column-gap: var(--s2); align-items: center; height: var(--h-here); line-height: 1.35; }
 .here-pin { grid-row: 1 / 3; color: var(--sun); }
 .here-pin .ic { width: var(--h-ic-l); height: var(--h-ic-l); }
@@ -115,7 +130,7 @@ body:has(.no-js) :is(.deck, .count, .skip, a[href="#quiz"], .chips, .mine, .scen
 .trips { display: flex; justify-content: space-between; position: relative; }
 .trips::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; border-top: 1.5px solid var(--hair); }
 .trip, .knob { pointer-events: auto; }   /* 글과 빈 자리는 누름을 받지 않아야 뒤의 별을 누를 수 있다 */
-.trip { position: relative; display: grid; justify-items: start; padding-top: var(--s5); padding-inline-end: var(--s3); min-height: var(--h-trip); text-align: left; line-height: 1.4; }
+.trip { position: relative; display: grid; justify-items: start; align-content: start; padding-top: var(--s5); padding-inline-end: var(--s3); min-height: var(--h-trip); text-align: left; line-height: 1.4; }
 .trip::before { content: ""; position: absolute; left: 0; top: 2px; width: 12px; height: var(--s3); border-radius: var(--r-round); background: var(--night); border: 2px solid var(--hair-2); }
 .trip b { font-size: var(--f-s); white-space: nowrap; }
 .trip span { font-size: var(--f-xs); color: var(--snow-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -128,17 +143,25 @@ body:has(.no-js) :is(.deck, .count, .skip, a[href="#quiz"], .chips, .mine, .scen
 .on-stop { display: none; }
 .stopped .on-stop { display: block; }
 .stopped .on-play { display: none; }
+/* 언어 단추: 목록은 화면 위에 떠서 열린다. 다른 것을 밀지 않는다 */
+.lang { position: absolute; z-index: 5; right: var(--gut); top: var(--s5); line-height: 1.2; }
+.lang summary { list-style: none; cursor: pointer; }
+.lang summary::-webkit-details-marker { display: none; }
+.lang ul { position: absolute; right: 0; top: calc(100% + var(--s1)); min-width: 168px; padding: var(--s1); background: var(--night-2); border: 1.5px solid var(--hair); border-radius: var(--r-m); }
+.lang a { display: flex; align-items: center; min-height: var(--h-knob); padding-inline: var(--s3); border-radius: var(--r-s); font-size: var(--f-s); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.lang [aria-current] { color: var(--sun-2); }
 .clouds { position: relative; z-index: 1; height: var(--h-cloud); margin-top: var(--cloud-up); margin-bottom: -1px; background: url("../img/cloud.webp") 50% 100% / auto 100% repeat-x; pointer-events: none; }
 
 /* 크게 보기 */
 .is-big { position: fixed; inset: 0; z-index: 60; min-height: var(--none); padding-inline: var(--none); }
-.is-big .hero-copy, .is-big .deck { visibility: hidden; }
+.is-big .hero-copy, .is-big .deck, .is-big .lang { visibility: hidden; }
 .is-big .space { bottom: 0; }
 .locked { overflow: hidden; }
 .show-card { position: absolute; z-index: 4; left: var(--s7); bottom: var(--s7); width: var(--w-show); max-width: calc(100% - 32px); display: grid; grid-template-columns: auto 1fr; gap: var(--s4); align-items: center; transition: opacity .7s; }
 .show-card.swap { opacity: 0; }
 .show-card .badge { width: var(--h-badge-show); height: var(--h-badge-show); }
 .show-top { display: flex; align-items: center; gap: var(--s3); font-size: var(--f-show-s); line-height: 1.4; color: var(--snow-2); }
+.show-top > :first-child { flex: none; }
 .show-name { font-family: var(--display); font-size: var(--f-show); line-height: 1.3; }
 .show-fact { font-size: var(--f-show-s); color: var(--snow-2); line-height: 1.5; min-height: var(--h-show-fact); margin-top: var(--s1); }
 .big-bar { position: absolute; z-index: 5; right: var(--s5); top: var(--s5); display: flex; gap: var(--s2); transition: opacity .4s; }
@@ -159,7 +182,7 @@ body:has(.no-js) :is(.deck, .count, .skip, a[href="#quiz"], .chips, .mine, .scen
 .friend { font-weight: 700; min-height: var(--h-friend); }
 .quiz { background: var(--night-2); color: var(--snow); border-radius: var(--r-l); height: var(--h-quiz); padding: var(--s6); scroll-margin-top: max(16px, calc((100svh - var(--h-quiz)) / 2)); }
 .ask { height: var(--h-full); display: grid; grid-template-rows: auto auto 1fr auto auto; gap: var(--s4); }
-.ask-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.ask-top { display: grid; grid-template-columns: 1fr auto 1fr; column-gap: var(--s2); align-items: center; }
 .ask-top .mini:first-child { justify-self: start; }
 .ask-top .ask-num { justify-self: end; }
 .peek { color: var(--sun-2); }
@@ -182,10 +205,11 @@ body:has(.no-js) :is(.deck, .count, .skip, a[href="#quiz"], .chips, .mine, .scen
 .ask-last b { color: var(--snow); }
 .fresh { animation: come .26s ease-out; }
 @keyframes come { from { opacity: 0; transform: translateX(18px); } }
-.done { height: var(--h-full); display: grid; grid-template-columns: minmax(0, 1fr) 268px; gap: var(--s5); align-items: center; align-content: center; }
-.done-num { display: flex; align-items: baseline; gap: var(--s2); line-height: 1; }
+.done { height: var(--h-full); display: grid; grid-template-columns: minmax(0, 1fr) var(--w-card); gap: var(--s5); align-items: center; align-content: center; }
+.done-num { display: flex; align-items: baseline; gap: var(--s2); line-height: 1; white-space: nowrap; }
 .done-num b { font-family: var(--display); font-weight: 400; font-size: var(--f-num); color: var(--sun); letter-spacing: -.02em; }
-.done-rank { font-family: var(--display); font-weight: 400; font-size: var(--f-xl); line-height: 1.35; margin-top: var(--s3); }
+.done-num.three b { font-size: calc(var(--f-num) * .78); }   /* 100개를 다 해 본 사람: 세 자리도 한 줄에 */
+.done-rank { font-family: var(--display); font-weight: 400; font-size: var(--f-rank); line-height: 1.35; margin-top: var(--s3); }
 .done-line { font-size: var(--f-s); line-height: 1.5; color: var(--snow-2); min-height: var(--h-line); margin-top: var(--s2); display: grid; gap: var(--s1); align-content: start; }
 .done-btns { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin-top: var(--s4); }
 .whole { grid-column: 1 / -1; }
@@ -196,9 +220,9 @@ body:has(.no-js) :is(.deck, .count, .skip, a[href="#quiz"], .chips, .mine, .scen
 /* 도감 */
 .book { padding-top: var(--s9); padding-bottom: var(--s9); }
 .book-head { display: grid; gap: var(--s3); }
-.book-bar { display: flex; justify-content: space-between; align-items: center; gap: var(--s4); margin-top: var(--s5); padding-bottom: var(--s4); border-bottom: 1.5px solid var(--fog-deep); }
+.book-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s3) var(--s4); margin-top: var(--s5); padding-bottom: var(--s4); border-bottom: 1.5px solid var(--fog-deep); }
 .chips { display: flex; gap: var(--s2); }
-.chip { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--h-chip); padding-inline: var(--s3); border: 1.5px solid var(--fog-deep); border-radius: var(--r-m); font-size: var(--f-s); font-weight: 700; line-height: 1; }
+.chip { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--h-chip); padding-inline: var(--s3); border: 1.5px solid var(--fog-deep); border-radius: var(--r-m); font-size: var(--f-s); font-weight: 700; line-height: 1; white-space: nowrap; }   /* nowrap이 없으면 좁은 폭에서 글이 한 글자씩 줄을 바꾼다 */
 .chip b { color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .chip-shape { width: var(--h-shape); height: var(--h-shape); }
 .chip-shape.b4 .rim { fill: var(--t4-rim); } .chip-shape.b1 .rim { fill: var(--t1-in); } .chip-shape.b2 .rim { fill: var(--t2-in); } .chip-shape.b3 .rim { fill: var(--t3-in); }
@@ -217,7 +241,7 @@ body:has(.no-js) :is(.deck, .count, .skip, a[href="#quiz"], .chips, .mine, .scen
 .shelf-top h3 { font-family: var(--display); font-weight: 400; font-size: var(--f-xl); line-height: 1.2; }
 .shelf-num { margin-inline-start: auto; display: flex; align-items: center; gap: var(--s-pix); font-size: var(--f-s); color: var(--ink-2); line-height: 1.2; font-variant-numeric: tabular-nums; }
 .shelf-num b { min-width: 1.4em; text-align: right; color: var(--ink); }
-.pins { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--s1); margin-top: var(--s2); }
+.pins { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--w-pin), 1fr)); gap: var(--s1); margin-top: var(--s2); }
 .pin { position: relative; width: 100%; display: grid; justify-items: center; align-content: start; gap: var(--s2); padding: var(--s2); border-radius: var(--r-m); }
 .pin-name { font-size: var(--f-s); line-height: 1.4; height: var(--h-name); text-align: center; }
 .pin .badge, .pin-name { transition: opacity .35s; }
@@ -235,7 +259,7 @@ body:has(.no-js) :is(.deck, .count, .skip, a[href="#quiz"], .chips, .mine, .scen
 .scene-top { display: grid; grid-template-columns: auto 1fr; gap: var(--s4); align-items: center; padding-inline: var(--s5); padding-top: var(--s4); }
 .scene-top .badge { width: var(--h-badge-sc); height: var(--h-badge-sc); }
 .scene-tier { font-size: var(--f-s); font-weight: 700; line-height: 1.4; }
-.scene-name { font-family: var(--display); font-weight: 400; font-size: var(--f-xl); line-height: 1.24; min-height: var(--h-sc-name); display: flex; align-items: center; }
+.scene-name { font-family: var(--display); font-weight: 400; font-size: var(--f-scene); line-height: 1.24; min-height: var(--h-sc-name); display: flex; align-items: center; }
 .scene-fact { padding-inline: var(--s5); margin-top: var(--s3); font-size: var(--f-m); line-height: 1.55; min-height: var(--h-fact); }
 .scene-place { display: flex; align-items: center; gap: var(--s1); padding-inline: var(--s5); font-size: var(--f-s); color: var(--snow-2); line-height: 1.2; min-height: var(--h-place); }
 .scene-place.blank { visibility: hidden; }
@@ -293,6 +317,9 @@ body:has(.no-js) :is(.deck, .count, .skip, a[href="#quiz"], .chips, .mine, .scen
   .count-grid { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--s6); }
   .count-lead { max-width: 620px; }
   .quiz { width: 100%; max-width: 620px; }
+}
+/* 여행 줄 여덟 개가 가운데 칸에 다 들어가지 않는 폭에서는 아래 줄로 내린다 */
+@media (max-width: 1279px) {
   .deck { grid-template-columns: minmax(0, 1fr) auto; }
   .trips { order: 3; grid-column: 1 / -1; }
 }
@@ -319,6 +346,8 @@ body:has(.no-js) :is(.deck, .count, .skip, a[href="#quiz"], .chips, .mine, .scen
   .knob.wide span { display: none; }
   .knob.wide { width: var(--h-knob); padding-inline: var(--none); }
   .zooms, .here-when { display: none; }   /* 휴대폰은 두 손가락이나 두 번 두드리기로 키운다. 여행 연도는 바로 아래 줄에 있다 */
+  .lang { right: var(--s1); }   /* 휴대폰은 제목 옆에 아이콘만 */
+  .lang .knob { background: none; border-color: var(--clear); }
   .leave.wide { width: auto; padding-inline: var(--s3); }
   .leave.wide span { display: inline; }
   .show-card { left: var(--s4); bottom: var(--s6); width: calc(100% - 32px); }
@@ -345,6 +374,7 @@ body:has(.no-js) :is(.deck, .count, .skip, a[href="#quiz"], .chips, .mine, .scen
   .hero h1 .nb { display: inline; }
   .hero-sub { margin-top: var(--s3); }
   .hero-go { margin-top: var(--s4); }
+  .lang { top: var(--s3); }
   .hero-sub { font-size: var(--f-m); max-width: 380px; text-align: left; }
   /* 제목과 여행 단추는 왼쪽, 지구본은 오른쪽(app.js place()의 눕힌 휴대폰 자리와 짝). 폭 760 아래에서 세로 화면 배치로 바뀌는 것도 되돌린다 */
   .hero { grid-template-rows: 1fr auto; }
@@ -373,8 +403,52 @@ body:has(.no-js) :is(.deck, .count, .skip, a[href="#quiz"], .chips, .mine, .scen
 @media (max-height: 380px) and (min-width: 600px) { :root { --f-h1: 44px; --cloud-up: -44px; --sky-more: -50px; } .deck { padding-bottom: var(--s4); } }
 /* 눕힌 휴대폰에서 결과 그림이 옆에 놓이는 폭: 그림을 줄여 글 자리를 넓힌다. 안 그러면 안내 글이 상자 아래로 넘친다 */
 @media (max-height: 500px) and (min-width: 761px) {
-  :root { --h-line: 71px; --h-done-tip: 42px; }
+  :root { --h-line: 88px; --h-done-tip: 42px; --h-quiz: 492px; }
   .done { grid-template-columns: minmax(0, 1fr) 200px; }
+}
+/* 한국어가 아닌 네 언어(영어, 스페인어, 포르투갈어, 폴란드어): 낱말이 길어 글꼴, 크기, 칸 높이를 따로 정한다.
+   값은 901_도구/글넘침.mjs로 네 언어의 가장 긴 글을 넣어 재고 정했다. 업적 글을 고치면 다시 잰다(MAX=1을 붙이면 필요한 높이가 나온다) */
+:root:not(:lang(ko)) {
+  --display: "Latin Title", "Wait Title A", "Wait Title R", "Pretendard Site", system-ui, sans-serif;
+  --body: "Latin Text", "Wait A", "Wait R", "Pretendard Site", system-ui, sans-serif;
+  --f-h1: 80px; --f-h2: 44px; --f-ask: 26px; --f-num: 92px; --f-xl: 23px; --f-scene: 21px; --f-rank: 22px;
+  --h-quiz: 656px; --h-ask-text: 106px; --h-last: 92px; --h-badge-ask: 140px; --h-name: 59px; --w-pin: 122px; --w-card: 224px; --w-here: 232px;
+  --h-fact: 106px; --h-sc-name: 79px; --h-done-tip: 84px; --h-line: 130px; --h-show-fact: max(63px, 6.9vh);
+}
+:root:not(:lang(ko)) :is(.fog h2, .trek h2) { text-wrap: balance; }
+:root:not(:lang(ko)) .hero-sub { text-wrap: balance; }
+:root:not(:lang(ko)) .pin-name { hyphens: auto; -webkit-hyphens: auto; hyphenate-limit-chars: 10 4 3; }
+:root:not(:lang(ko)) .shelf-num { gap: var(--s1); }
+/* 여행 이름이 길어 세 칸으로 나누면 넘친다. 아주 넓은 화면이 아니면 여행 줄을 아래로 내린다 */
+@media (max-width: 1439px) {
+  :root:not(:lang(ko)) .deck { grid-template-columns: minmax(0, 1fr) auto; }
+  :root:not(:lang(ko)) .trips { order: 3; grid-column: 1 / -1; }
+}
+@media (max-width: 1180px) { :root:not(:lang(ko)) { --f-h1: 68px; --f-h2: 38px; } }
+@media (min-width: 761px) and (max-width: 900px) {
+  :root:not(:lang(ko)) { --h-trip: 78px; }
+  :root:not(:lang(ko)) .trip b { white-space: normal; overflow-wrap: normal; }   /* 낱말 사이에서만 줄을 바꾼다 */
+}
+@media (max-width: 760px) {
+  :root:not(:lang(ko)) { --f-h1: 38px; --f-h2: 29px; --f-ask: 22px; --f-num: 76px; --f-xl: 21px; --f-scene: 20px; --f-rank: 20px; --f-day: 18px; --h-quiz: 604px; --h-ask-text: 90px; --h-last: 114px; --h-badge-ask: 132px; --h-show-fact: 84px; }
+  :root:not(:lang(ko)) .hero h1 .nb { display: block; }
+  :root:not(:lang(ko)) .pins { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 374px) { :root:not(:lang(ko)) { --f-h1: 36px; --h-quiz: 646px; --h-last: 135px; --h-done-tip: 105px; }
+  :root:not(:lang(ko)) .here b { font-size: var(--f-s); }   /* 긴 장소 이름이 멈춤 단추에 닿지 않게 */
+  :root:not(:lang(ko)) .done-btns .btn { padding-inline: var(--s2); }
+  :root:not(:lang(ko)) .scene-ask { min-height: 63px; } }
+@media (max-width: 359px) { :root:not(:lang(ko)) { --f-h1: 31px; --f-day: 16px; --h-ask-text: 119px; --h-badge-ask: 84px; --h-fact: 132px; --h-show-fact: 126px; } :root:not(:lang(ko)) .here b { font-size: var(--f-xs); } }
+@media (max-height: 500px) and (min-width: 600px) {
+  :root:not(:lang(ko)) { --f-h1: 46px; --f-ask: 21px; --f-num: 56px; --h-quiz: 500px; --h-ask-text: 58px; --h-badge-ask: 84px; --h-last: 70px; }
+  :root:not(:lang(ko)) .hero h1 .nb { display: inline; }
+  :root:not(:lang(ko)) .hero-sub { font-size: var(--f-s); line-height: 1.5; max-width: 400px; }   /* 네 줄이 되면 제목이 화면 위에 닿는다 */
+}
+@media (max-height: 380px) and (min-width: 600px) { :root:not(:lang(ko)) { --f-h1: 40px; } }
+@media (max-height: 500px) and (min-width: 761px) { :root:not(:lang(ko)) { --w-card: 200px; --h-quiz: 532px; --h-ask-text: 87px; --h-line: 90px; --h-done-tip: 84px; } }
+@media (max-height: 500px) and (min-width: 600px) and (max-width: 760px) {
+  :root:not(:lang(ko)) { --h-quiz: 532px; --h-ask-text: 87px; }
+  :root:not(:lang(ko)) .scene-ask { min-height: 63px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .fresh, .sheet[open] { animation: none; }

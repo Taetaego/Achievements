@@ -93,7 +93,7 @@
     var self = this, glc = opt.gl, ov = opt.over, ctx = ov.getContext('2d');
     var gl = glc.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
     if (!gl) { opt.onFail && opt.onFail('webgl2'); this.dead = true; return; }
-    var W = 0, H = 0, box = { x: 0, y: 0, r: 100 }, goal = box, placed = false, dprG = 1, dprO = 1, quality = 1;
+    var W = 0, H = 0, box = { x: 0, y: 0, r: 100 }, goal = box, placed = false, easeT = 0, dprG = 1, dprO = 1, quality = 1;
     var view = { lon: 127, lat: 24, zoom: 1 }, want = { lon: 127, lat: 24, zoom: 1 }, spinV = 0;
     var clock = 0, playing = false, ended = false, visible = true, raf = 0, last = 0, held = 0, frames = 0, spent = 0;
     var mode = -1, time = 0, frozen = false, lost = 0, dabs = [], veil = 0, maskDirty = true, ready = 0, texReady = 0, hover = null, onlyTrip = null;
@@ -129,7 +129,8 @@
     function mk(unit, filter, wrapS) { var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
     function setup() {
       buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      prog = null; var my = ++turn, np = build(gl, VERT, NOISE), fp = build(gl, VERT, FRAG), par = gl.getExtension('KHR_parallel_shader_compile');
+      // 확장을 셰이더보다 먼저 켜야 '다 됐나'를 물을 때 화면이 멈추지 않는다(크롬은 링크하는 순간에만 기다리지 않는 질문을 만든다)
+      prog = null; var my = ++turn, par = gl.getExtension('KHR_parallel_shader_compile'), np = build(gl, VERT, NOISE), fp = build(gl, VERT, FRAG);
       tex.earth = mk(0, gl.LINEAR_MIPMAP_LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([6, 16, 40, 255]));
       tex.land = mk(1, gl.LINEAR_MIPMAP_LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
       tex.mask = mk(2, gl.LINEAR); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, mc);
@@ -171,7 +172,7 @@
       dprO = Math.min(window.devicePixelRatio || 1, 2); dprG = Math.min(window.devicePixelRatio || 1, 1.5) * quality;
       var a = Math.round(W * dprO), b = Math.round(H * dprO), c = Math.round(W * dprG), d = Math.round(H * dprG), same = ov.width === a && ov.height === b && glc.width === c && glc.height === d;
       if (!same) { ov.width = a; ov.height = b; glc.width = c; glc.height = d; }
-      goal = opt.place(W, H); if (!placed || opt.still) { box = { x: goal.x, y: goal.y, r: goal.r }; placed = true; }
+      goal = opt.place(W, H); if (!placed || opt.still || !visible || performance.now() > easeT) { box = { x: goal.x, y: goal.y, r: goal.r }; placed = true; }
       if (!same && later !== true && !lost && !self.dead) paint();
       wake();
     }
@@ -216,21 +217,22 @@
           pin.v = pin.v || vec(pin.lat, pin.lon); var p = project(pin.v); pin.s = p; if (!p.on || p.z < 0.36) { pin.s = null; return; }
           var on = hover === pin, rr = on ? 9 : 6.5; ctx.fillStyle = 'rgba(255,184,56,' + (0.16 + 0.12 * beat) + ')'; ctx.beginPath(); ctx.arc(p.x, p.y, rr + 5 + 3 * beat, 0, 7); ctx.fill();
           ctx.fillStyle = '#FFB938'; ctx.strokeStyle = '#1B1404'; ctx.lineWidth = 1.5; star(p.x, p.y, rr); ctx.fill(); ctx.stroke();
-          if (on) { ctx.font = '700 15px "Pretendard Site", sans-serif'; var w = ctx.measureText(pin.name).width, x = Math.min(W - w - 26, Math.max(8, p.x - w / 2 - 10)), y = p.y - 44; ctx.fillStyle = 'rgba(8,16,32,.94)'; ctx.beginPath(); ctx.roundRect(x, y, w + 20, 30, 8); ctx.fill(); ctx.strokeStyle = 'rgba(255,185,56,.7)'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = '#F2F6FB'; ctx.textBaseline = 'middle'; ctx.fillText(pin.name, x + 10, y + 16); }
+          if (on) { ctx.font = '700 15px ' + (opt.face || 'sans-serif'); var w = ctx.measureText(pin.name).width, x = Math.min(W - w - 26, Math.max(8, p.x - w / 2 - 10)), y = p.y - 44; ctx.fillStyle = 'rgba(8,16,32,.94)'; ctx.beginPath(); ctx.roundRect(x, y, w + 20, 30, 8); ctx.fill(); ctx.strokeStyle = 'rgba(255,185,56,.7)'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = '#F2F6FB'; ctx.textBaseline = 'middle'; ctx.fillText(pin.name, x + 10, y + 16); }
         });
       }
       ctx.globalAlpha = 1;
     }
     function star(x, y, r) { ctx.beginPath(); for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.48 : r; ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.closePath(); }
     function paint() {
-      if (!prog) { gl.viewport(0, 0, glc.width, glc.height); gl.clearColor(0.028, 0.056, 0.11, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }   // 셰이더를 만드는 동안은 밤하늘 색
+      if (!prog) { gl.viewport(0, 0, glc.width, glc.height); gl.clearColor(0.028, 0.056, 0.11, 1); gl.clear(gl.COLOR_BUFFER_BIT); overlay(); return; }   // 셰이더를 만드는 동안은 밤하늘 색. 옛 경로 선도 지운다
       setRot(); gl.viewport(0, 0, glc.width, glc.height); gl.useProgram(prog);
       if (maskDirty) { gl.activeTexture(gl.TEXTURE2); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RED, gl.UNSIGNED_BYTE, mc); maskDirty = false; }
       var k = glc.width / W; gl.uniform2f(U.res, glc.width, glc.height); gl.uniform2f(U.ctr, box.x * k, (H - box.y) * k); gl.uniform1f(U.R, R() * k); gl.uniform1f(U.T, clock); gl.uniform1f(U.ready, ready);
       // GLSL은 열 우선: rot의 전치(=역회전)를 넣으려면 행 우선 배열을 그대로 넣으면 된다
       gl.uniformMatrix3fv(U.inv, false, rot); gl.uniform3f(U.sun, -0.52, 0.50, 0.692); gl.drawArrays(gl.TRIANGLES, 0, 3); overlay();
     }
-    // 화면 크기가 바뀌면 지구가 새 자리로 미끄러져 간다. 자리를 바로 넣으면 전체 화면으로 바뀌는 동안 뚝뚝 뛴다
+    // 크게 보기를 켜고 끈 직후(ease를 부른 뒤 1.5초)에만 지구가 새 자리로 미끄러져 간다. 자리를 바로 넣으면 전체 화면으로 바뀌는 동안 뚝뚝 뛴다.
+    // 휴대폰을 돌리거나 창 크기를 바꿀 때는 바로 제자리에 놓는다. 안 그러면 지구가 화면 밖에서 날아 들어온다
     function off() { return Math.abs(goal.x - box.x) + Math.abs(goal.y - box.y) + Math.abs(goal.r - box.r); }
     function glide(dt) { if (off() < 0.2) { box.x = goal.x; box.y = goal.y; box.r = goal.r; return; } var k = 1 - Math.exp(-dt * 8); box.x += (goal.x - box.x) * k; box.y += (goal.y - box.y) * k; box.r += (goal.r - box.r) * k; }
     function frame(now) {
@@ -287,10 +289,10 @@
     self.look = function (lat, lon) { want.lat = Math.max(-60, Math.min(60, lat)); want.lon = lon; held = 6; if (opt.still) { view.lat = want.lat; view.lon = want.lon; } wake(); };
     self.show = function (on) { visible = on; if (on) wake(); else if (raf) { cancelAnimationFrame(raf); raf = 0; } };
     self.freeze = function (on) { frozen = on; if (on) spinV = 0; wake(); };
-    self.resize = size; self.setLoop = function () {}; self.info = function () { return { view: view, box: box, ready: ready, mode: mode, time: time, ended: ended, playing: playing, quality: quality, fps: self.fps }; };
+    self.ease = function () { easeT = performance.now() + 1500; }; self.resize = size; self.setLoop = function () {}; self.info = function () { return { view: view, box: box, ready: ready, mode: mode, time: time, ended: ended, playing: playing, quality: quality, fps: self.fps }; };
     // 그래픽이 끊기면 4초 기다렸다가 정지 그림으로 바꾼다. 다른 탭에 가 있는 동안은 세지 않는다
     function giveUp() { if (!lost || self.dead) return; if (document.hidden) { lost = setTimeout(giveUp, 4000); return; } fail('lost'); }
-    glc.addEventListener('webglcontextlost', function (e) { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; clearTimeout(lost); lost = setTimeout(giveUp, 4000); }); glc.addEventListener('webglcontextrestored', function () { clearTimeout(lost); lost = 0; if (self.dead) return; texReady = 0; ready = 0; maskDirty = true; try { setup(); wake(); } catch (x) { fail('restore'); } });
+    glc.addEventListener('webglcontextlost', function (e) { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; clearTimeout(lost); lost = setTimeout(giveUp, 4000); }); glc.addEventListener('webglcontextrestored', function () { clearTimeout(lost); lost = 0; if (self.dead) return; texReady = 0; ready = 0; maskDirty = true; try { setup(); if (W) paint(); wake(); } catch (x) { fail('restore'); } });
     clearMask();
     try { setup(); } catch (e) { if (window.console) console.warn(e); fail('shader'); return; }
     size();
