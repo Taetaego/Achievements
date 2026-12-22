@@ -38,7 +38,7 @@
     'if(h>.72){vec2 p=vec2(hash(i+3.1),hash(i+7.7))*.8+.1;float d=length(fract(q)-p)*g;float b=(h-.72)/.28;' +
     'float tw=.78+.22*sin(T*(.6+b)+h*40.);c+=mix(vec3(.62,.76,1.),vec3(1.,.93,.82),hash(i+9.))*exp(-d*d*(k==0?.9:1.8))*(.25+.75*b*b)*tw;}}return c;}\n' +
     'void main(){vec2 f=gl_FragCoord.xy;vec2 p=(f-ctr)/R;float r=length(p);\n' +
-    'vec3 sky=mix(vec3(.022,.043,.088),vec3(.034,.070,.135),clamp(1.-r*.42,0.,1.));sky+=stars(f)*.8;\n' +
+    'vec3 sky=mix(vec3(.022,.043,.088),vec3(.034,.070,.135),clamp(1.-r*.42,0.,1.));sky+=stars(vec2(f.x,res.y-f.y))*.8;\n' +
     'float halo=exp(-max(r-1.,0.)*13.);float lit=clamp(dot(normalize(vec3(p,.35)),sun)*.5+.62,0.,1.);\n' +
     'vec3 col=sky+vec3(.20,.46,.86)*halo*halo*.50*lit;\n' +
     'float aa=1.5/R;float disc=1.-smoothstep(1.-aa,1.+aa,r);\n' +
@@ -48,7 +48,7 @@
     'vec3 vw=inv*normalize(-d);vec3 nf=normalize(n+(vw-n*dot(vw,n))*.022);\n' +
     'float puff=puffAt(nf),fog=fogAt(nf,puff);vec3 nt=normalize(nf+L*.030);float pt=puffAt(nt);' +
     'vec3 ns=normalize(n+L*.034);float shade=fogAt(ns,puffAt(ns));\n' +
-    'vec2 uv=ll(n);\n' +
+    'vec2 uv=ll(n);uv.y=1.-uv.y;\n' +
     'float lod=max(0.,log2(float(textureSize(tEarth,0).x)/(2.*PI*R))-.35);vec3 e=textureLod(tEarth,uv,lod).rgb;\n' +
     'float land=textureLod(tLand,uv,max(0.,lod-1.)).r;float facing=max(dot(nv,vec3(0.,0.,1.)),0.);\n' +
     'float day=clamp(dot(nv,sun)*.78+.42,0.,1.15);\n' +
@@ -67,7 +67,8 @@
     // 가장자리 대기
     'float fr=pow(1.-facing,2.6);s+=vec3(.18,.40,.74)*fr*.50*lit;s*=1.-.28*pow(1.-facing,5.);\n' +
     'col=mix(col,s,disc);}\n' +
-    'col+=(hash(f+fract(T))-.5)/255.;o=vec4(mix(sky,col,ready),1.);}';
+    // 색 띠를 막는 잔점. 장마다 새로 뿌리면 어두운 하늘이 지글거리니 자리에 붙여 둔다
+    'col+=(hash(f)-.5)/255.;o=vec4(mix(sky,col,ready),1.);}';
 
   function vec(lat, lon) { var a = lat * RAD, b = lon * RAD, c = Math.cos(a); return [c * Math.sin(b), Math.sin(a), c * Math.cos(b)]; }
   function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
@@ -79,23 +80,23 @@
   function toLL(v) { return [Math.asin(Math.max(-1, Math.min(1, v[1]))) / RAD, Math.atan2(v[0], v[2]) / RAD]; }
   function wrap(d) { return ((d + 540) % 360) - 180; }
 
-  function compile(gl, vs, fs) {
+  /* 셰이더는 맡겨만 두고(build), 다 되면 확인한다(check). 맡기자마자 결과를 물으면 그동안 화면이 굳는다 */
+  function build(gl, vs, fs) {
     var p = gl.createProgram();
-    [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].forEach(function (x) { var s = gl.createShader(x[0]); gl.shaderSource(s, x[1]); gl.compileShader(s); gl.attachShader(p, s); s._t = x[0]; if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); });
-    gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p));
-    return p;
+    [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].forEach(function (x) { var s = gl.createShader(x[0]); gl.shaderSource(s, x[1]); gl.compileShader(s); gl.attachShader(p, s); });
+    gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); return p;
   }
+  function check(gl, p) { if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p) || gl.getAttachedShaders(p).map(function (s) { return gl.getShaderInfoLog(s); }).join(' ')); }
 
   /* opt: { gl: 캔버스, over: 캔버스, trips, pins, still, place(rect) → {x,y,r}, onPlace(이름, 여행), onTrip(번호), onDone(), onPin(id), onReady(), onFail() } */
   function Globe(opt) {
     var self = this, glc = opt.gl, ov = opt.over, ctx = ov.getContext('2d');
     var gl = glc.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
     if (!gl) { opt.onFail && opt.onFail('webgl2'); this.dead = true; return; }
-    var W = 0, H = 0, box = { x: 0, y: 0, r: 100 }, dprG = 1, dprO = 1, quality = 1;
+    var W = 0, H = 0, box = { x: 0, y: 0, r: 100 }, goal = box, placed = false, dprG = 1, dprO = 1, quality = 1;
     var view = { lon: 127, lat: 24, zoom: 1 }, want = { lon: 127, lat: 24, zoom: 1 }, spinV = 0;
     var clock = 0, playing = false, ended = false, visible = true, raf = 0, last = 0, held = 0, frames = 0, spent = 0;
-    var mode = -1, time = 0, frozen = false, lost = 0, dabs = [], maskDirty = true, ready = 0, texReady = 0, hover = null, onlyTrip = null;
+    var mode = -1, time = 0, frozen = false, lost = 0, dabs = [], veil = 0, maskDirty = true, ready = 0, texReady = 0, hover = null, onlyTrip = null;
 
     // ---- 경로를 시간표로 ----
     var trips = opt.trips.map(function (t, ti) {
@@ -113,7 +114,8 @@
     // ---- 안개 걷힌 자리(펼친 지도) ----
     var MW = 1024, MH = 512, mc = document.createElement('canvas'); mc.width = MW; mc.height = MH; var mx = mc.getContext('2d', { willReadFrequently: false });
     var dab = document.createElement('canvas'); dab.width = dab.height = 128; (function () { var d = dab.getContext('2d'), g = d.createRadialGradient(64, 64, 0, 64, 64, 64); [[0, 1], [0.32, 1], [0.46, 0.88], [0.6, 0.64], [0.74, 0.36], [0.88, 0.12], [1, 0]].forEach(function (q) { var c = Math.round(q[1] * 255); g.addColorStop(q[0], 'rgb(' + c + ',' + c + ',' + c + ')'); }); d.fillStyle = g; d.fillRect(0, 0, 128, 128); })();
-    function clearMask() { mx.globalCompositeOperation = 'source-over'; mx.fillStyle = '#000'; mx.fillRect(0, 0, MW, MH); mx.globalCompositeOperation = 'lighten'; dabs = []; maskDirty = true; }
+    function cover(a) { mx.globalCompositeOperation = 'source-over'; mx.fillStyle = 'rgba(0,0,0,' + a + ')'; mx.fillRect(0, 0, MW, MH); mx.globalCompositeOperation = 'lighten'; maskDirty = true; }
+    function clearMask() { cover(1); dabs = []; veil = 0; }
     function stamp(lat, lon, deg) {
       var x = (lon + 180) / 360 * MW, y = (90 - lat) / 180 * MH, h = deg / 180 * MH, w = Math.min(MW * 0.5, deg / 360 * MW / Math.max(0.14, Math.cos(lat * RAD)));
       for (var k = -1; k <= 1; k++) if (x + k * MW + w > 0 && x + k * MW - w < MW) mx.drawImage(dab, x + k * MW - w, y - h, w * 2, h * 2);
@@ -123,24 +125,36 @@
     function revealTrip(t) { t.stops.forEach(function (s) { reveal(s.lat, s.lon, 15, true); }); t.legs.forEach(function (l) { if (!l.fly) for (var f = 0.2; f < 1; f += 0.2) { var q = toLL(slerp(l.a.v, l.b.v, f)); reveal(q[0], q[1], 12, true); } }); }
 
     // ---- WebGL ----
-    var prog, U = {}, tex = {}, buf, noiseOK = false;
+    var prog = null, U = {}, tex = {}, buf, turn = 0;
     function mk(unit, filter, wrapS) { var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
     function setup() {
       buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      prog = compile(gl, VERT, FRAG); ['res', 'ctr', 'R', 'T', 'ready', 'inv', 'sun', 'tEarth', 'tLand', 'tMask', 'tNoise'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+      prog = null; var my = ++turn, np = build(gl, VERT, NOISE), fp = build(gl, VERT, FRAG), par = gl.getExtension('KHR_parallel_shader_compile');
       tex.earth = mk(0, gl.LINEAR_MIPMAP_LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([6, 16, 40, 255]));
       tex.land = mk(1, gl.LINEAR_MIPMAP_LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
       tex.mask = mk(2, gl.LINEAR); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, mc);
-      // 안개 무늬 한 번 그리기
-      var nw = opt.small ? 1024 : 2048, nh = nw / 2, np = compile(gl, VERT, NOISE); tex.noise = mk(3, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, nw, nh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      var fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex.noise, 0); gl.viewport(0, 0, nw, nh); gl.useProgram(np); gl.uniform2f(gl.getUniformLocation(np, 'res'), nw, nh); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.deleteProgram(np); noiseOK = true;
-      gl.useProgram(prog); gl.uniform1i(U.tEarth, 0); gl.uniform1i(U.tLand, 1); gl.uniform1i(U.tMask, 2); gl.uniform1i(U.tNoise, 3);
-      load(opt.earth, 0); load(opt.land, 1);
+      load(opt.earth, 0, my); load(opt.land, 1, my);
+      (function soon() {
+        if (my !== turn || self.dead || gl.isContextLost()) return;
+        if (par && !(gl.getProgramParameter(np, par.COMPLETION_STATUS_KHR) && gl.getProgramParameter(fp, par.COMPLETION_STATUS_KHR))) { setTimeout(soon, 16); return; }
+        try { wire(np, fp); } catch (e) { if (window.console) console.warn(e); fail('shader'); return; }
+        wake();
+      })();
     }
-    function load(src, unit) {
-      var im = new Image(); im.decoding = 'async';
-      im.onload = function () { if (gl.isContextLost()) return; try { gl.activeTexture(gl.TEXTURE0 + unit); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); if (++texReady === 2) { opt.onReady && opt.onReady(); wake(); } } catch (e) { fail('texture'); } };
-      im.onerror = function () { fail('image'); }; im.src = src;
+    function wire(np, fp) {
+      check(gl, np); check(gl, fp); ['res', 'ctr', 'R', 'T', 'ready', 'inv', 'sun', 'tEarth', 'tLand', 'tMask', 'tNoise'].forEach(function (n) { U[n] = gl.getUniformLocation(fp, n); });
+      // 안개 무늬 한 번 그리기
+      var nw = opt.small ? 1024 : 2048, nh = nw / 2; tex.noise = mk(3, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, nw, nh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      var fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex.noise, 0); gl.viewport(0, 0, nw, nh); gl.useProgram(np); gl.uniform2f(gl.getUniformLocation(np, 'res'), nw, nh); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.deleteProgram(np);
+      gl.useProgram(fp); gl.uniform1i(U.tEarth, 0); gl.uniform1i(U.tLand, 1); gl.uniform1i(U.tMask, 2); gl.uniform1i(U.tNoise, 3); prog = fp;
+    }
+    /* 사진은 뒤에서 미리 풀어(createImageBitmap) 올린다. 안 되는 브라우저와 한 파일 판에서는 <img>로 올린다.
+       위아래는 셰이더에서 뒤집는다: 미리 푼 사진은 UNPACK_FLIP_Y를 무시하는 브라우저가 있다 */
+    function load(src, unit, my) {
+      function put(im) { if (my !== turn || gl.isContextLost()) return; try { gl.activeTexture(gl.TEXTURE0 + unit); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); if (++texReady === 2) { opt.onReady && opt.onReady(); wake(); } } catch (e) { fail('texture'); } }
+      function plain() { var im = new Image(); im.decoding = 'async'; im.onload = function () { put(im); }; im.onerror = function () { fail('image'); }; im.src = src; }
+      if (!window.fetch || !window.createImageBitmap || /^data:/.test(src) || location.protocol === 'file:') { plain(); return; }
+      fetch(src).then(function (q) { if (!q.ok) throw new Error(q.status); return q.blob(); }).then(function (f) { return createImageBitmap(f); }).then(function (im) { put(im); im.close(); }, plain);
     }
     function fail(why) { if (self.dead) return; self.dead = true; cancelAnimationFrame(raf); opt.onFail && opt.onFail(why); }
 
@@ -150,15 +164,20 @@
     function toView(v) { return [rot[0] * v[0] + rot[1] * v[1] + rot[2] * v[2], rot[3] * v[0] + rot[4] * v[1] + rot[5] * v[2], rot[6] * v[0] + rot[7] * v[1] + rot[8] * v[2]]; }
     function project(v) { var p = toView(v), k = 1 / ((CAM - p[2]) * SIL), x = p[0] * k, y = p[1] * k; return { x: box.x + x * R(), y: box.y - y * R(), on: p[2] > 1 / CAM || x * x + y * y > 1.0, z: p[2] }; }
     function R() { return box.r * view.zoom; }
-    function size() {
+    /* 그림판은 크기를 넣는 순간 지워진다(같은 값을 넣어도). 전체 화면으로 바뀌는 동안에는 크기가 여러 번 바뀌므로,
+       안 바뀌었으면 건드리지 않고 바뀌었으면 그 자리에서 바로 다시 그린다. 다음 장을 기다리면 까만 장이 화면에 나간다 */
+    function size(later) {
       var r = ov.getBoundingClientRect(); if (!r.width || !r.height) return; W = r.width; H = r.height;
       dprO = Math.min(window.devicePixelRatio || 1, 2); dprG = Math.min(window.devicePixelRatio || 1, 1.5) * quality;
-      ov.width = Math.round(W * dprO); ov.height = Math.round(H * dprO); glc.width = Math.round(W * dprG); glc.height = Math.round(H * dprG);
-      box = opt.place(W, H); wake();
+      var a = Math.round(W * dprO), b = Math.round(H * dprO), c = Math.round(W * dprG), d = Math.round(H * dprG), same = ov.width === a && ov.height === b && glc.width === c && glc.height === d;
+      if (!same) { ov.width = a; ov.height = b; glc.width = c; glc.height = d; }
+      goal = opt.place(W, H); if (!placed || opt.still) { box = { x: goal.x, y: goal.y, r: goal.r }; placed = true; }
+      if (!same && later !== true && !lost && !self.dead) paint();
+      wake();
     }
 
     // ---- 재생 ----
-    function start(which) { onlyTrip = which == null ? null : which; mode = which == null ? 0 : which; time = 0; ended = false; playing = true; held = 0; clearMask(); view.zoom < 0.01 && (view.zoom = 1); opt.onTrip && opt.onTrip(mode, onlyTrip); opt.onState && opt.onState(true); wake(); }
+    function start(which) { onlyTrip = which == null ? null : which; mode = which == null ? 0 : which; time = 0; ended = false; playing = true; held = 0; if (ready > 0.02 && !opt.still) { dabs = []; veil = 0.45; } else clearMask(); view.zoom < 0.01 && (view.zoom = 1); opt.onTrip && opt.onTrip(mode, onlyTrip); opt.onState && opt.onState(true); wake(); }
     function finish() { ended = true; playing = false; mode = -1; want.zoom = 1; opt.onState && opt.onState(false); opt.onDone && opt.onDone(onlyTrip); }
     function showAll(which) { onlyTrip = which == null ? null : which; clearMask(); trips.forEach(function (t, i) { if (onlyTrip == null || i === onlyTrip) revealTrip(t); }); time = 0; mode = -1; ended = true; playing = false; opt.onState && opt.onState(false); wake(); }
     var headLeg = null, headF = 0, headV = null;
@@ -204,31 +223,39 @@
     }
     function star(x, y, r) { ctx.beginPath(); for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.48 : r; ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.closePath(); }
     function paint() {
+      if (!prog) { gl.viewport(0, 0, glc.width, glc.height); gl.clearColor(0.028, 0.056, 0.11, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }   // 셰이더를 만드는 동안은 밤하늘 색
       setRot(); gl.viewport(0, 0, glc.width, glc.height); gl.useProgram(prog);
       if (maskDirty) { gl.activeTexture(gl.TEXTURE2); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RED, gl.UNSIGNED_BYTE, mc); maskDirty = false; }
       var k = glc.width / W; gl.uniform2f(U.res, glc.width, glc.height); gl.uniform2f(U.ctr, box.x * k, (H - box.y) * k); gl.uniform1f(U.R, R() * k); gl.uniform1f(U.T, clock); gl.uniform1f(U.ready, ready);
       // GLSL은 열 우선: rot의 전치(=역회전)를 넣으려면 행 우선 배열을 그대로 넣으면 된다
       gl.uniformMatrix3fv(U.inv, false, rot); gl.uniform3f(U.sun, -0.52, 0.50, 0.692); gl.drawArrays(gl.TRIANGLES, 0, 3); overlay();
     }
+    // 화면 크기가 바뀌면 지구가 새 자리로 미끄러져 간다. 자리를 바로 넣으면 전체 화면으로 바뀌는 동안 뚝뚝 뛴다
+    function off() { return Math.abs(goal.x - box.x) + Math.abs(goal.y - box.y) + Math.abs(goal.r - box.r); }
+    function glide(dt) { if (off() < 0.2) { box.x = goal.x; box.y = goal.y; box.r = goal.r; return; } var k = 1 - Math.exp(-dt * 8); box.x += (goal.x - box.x) * k; box.y += (goal.y - box.y) * k; box.r += (goal.r - box.r) * k; }
     function frame(now) {
-      raf = 0; if (self.dead) return; var dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; if (!frozen) clock += dt;
-      if (texReady >= 2) ready = Math.min(1, ready + dt * 1.6);
+      raf = 0; if (self.dead) return;
+      // 초당 120장 넘는 휴대폰은 한 장 걸러 그린다: 그래픽 일이 반으로 준다. 손으로 돌리는 동안은 다 그린다(90장 화면은 간격이 11ms라 그대로)
+      if (opt.small && !drag && now - last < 9.5) { raf = requestAnimationFrame(frame); return; }
+      var dt = Math.max(0, Math.min(0.05, (now - last) / 1000 || 0.016)); last = now; if (!frozen) clock += dt;
+      if (prog && texReady >= 2) ready = Math.min(1, ready + dt * 1.6);
       if (held > 0) { held = Math.max(0, held - dt); }
       if (playing && !frozen && ready > 0.55) step(dt);
+      if (veil > 0) { veil -= dt; cover(veil > 0 ? 1 - Math.exp(-dt * 8) : 1); }   // 걷힌 안개가 서서히 다시 덮인다. 새로 걷히는 자리는 아래에서 다시 찍는다
       for (var i = dabs.length - 1; i >= 0; i--) { var d = dabs[i]; d.t += dt / 0.9; var e = 1 - Math.pow(1 - Math.min(1, d.t), 3); stamp(d.lat, d.lon, d.deg * (0.25 + 0.75 * e)); if (d.t >= 1) dabs.splice(i, 1); }
       if (!playing && !held && !opt.still && !drag && !frozen) { want.lon += dt * 3.2; if (ended) want.lat += (12 - want.lat) * dt * 0.5; }
       if (!drag && Math.abs(spinV) > 0.5) { want.lon += spinV * dt; spinV *= Math.exp(-dt * 2.6); }
       var kf = opt.still || drag ? 1 : 1 - Math.exp(-dt * (playing && !held ? 3.4 : 7)); view.lon += wrap(want.lon - view.lon) * kf; view.lat += (want.lat - view.lat) * kf; view.zoom += (want.zoom - view.zoom) * (1 - Math.exp(-dt * 6));
-      measure(now); paint();   // 화질을 바꾸면 그림판이 비워지니 재고 나서 그린다
-      if (!raf && visible && !((opt.still || frozen) && Math.abs(spinV) < 0.5 && !held && ready >= 1 && !drag && !dabs.length && Math.abs(want.zoom - view.zoom) < 0.002)) raf = requestAnimationFrame(frame);
+      glide(dt); measure(now); paint();   // 화질을 바꾸면 그림판이 비워지니 재고 나서 그린다
+      if (!raf && visible && !((opt.still || frozen) && Math.abs(spinV) < 0.5 && !held && ready >= 1 && !drag && !dabs.length && !off() && !(veil > 0) && Math.abs(want.zoom - view.zoom) < 0.002)) raf = requestAnimationFrame(frame);
     }
     // 느리면 화질을 낮춘다. 낮춰도 빨라지지 않으면 기기가 느린 것이 아니라 초당 장 수가 묶인 것(저전력 모드)이니 되돌린다
     var lastM = 0, tried = null, floor = 27;
     function measure(now) {
       if (lastM) { var g = now - lastM; if (g < 250) { spent += g; frames++; } } lastM = now; if (frames < 50) return;
       var avg = spent / frames; frames = spent = 0; self.fps = 1000 / avg;
-      if (tried && avg > tried.avg * 0.9) { quality = tried.quality; floor = avg * 1.3; tried = null; size(); return; }
-      tried = null; if (avg > floor && quality > 0.5) { tried = { avg: avg, quality: quality }; quality = Math.max(0.5, quality * 0.78); size(); }
+      if (tried && avg > tried.avg * 0.9) { quality = tried.quality; floor = avg * 1.3; tried = null; size(true); return; }
+      tried = null; if (avg > floor && quality > 0.5) { tried = { avg: avg, quality: quality }; quality = Math.max(0.5, quality * 0.78); size(true); }
     }
     function wake() { if (!raf && !lost && visible && !self.dead && W) { last = performance.now(); lastM = 0; raf = requestAnimationFrame(frame); } }
 
