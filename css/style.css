@@ -400,7 +400,7 @@ body:has(.no-js) :is(.deck, .count, .skip, a[href="#quiz"], .chips, .mine, .scen
   .card-sheet img { max-height: calc(100svh - 112px); }
 }
 /* 높이 360쯤인 휴대폰에서 친구 링크로 와 글이 세 줄이 되어도 제목이 화면 위에 붙지 않게 한다 */
-@media (max-height: 380px) and (min-width: 600px) { :root { --f-h1: 44px; --cloud-up: -44px; --sky-more: -50px; } .deck { padding-bottom: var(--s4); } }
+@media (max-height: 380px) and (min-width: 600px) { :root { --f-h1: 44px; --cloud-up: -44px; --sky-more: -50px; } .deck { padding-bottom: var(--s4); } .hero-sub { max-width: 356px; } }
 /* 눕힌 휴대폰에서 결과 그림이 옆에 놓이는 폭: 그림을 줄여 글 자리를 넓힌다. 안 그러면 안내 글이 상자 아래로 넘친다 */
 @media (max-height: 500px) and (min-width: 761px) {
   :root { --h-line: 88px; --h-done-tip: 42px; --h-quiz: 492px; }
