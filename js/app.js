@@ -19,7 +19,9 @@
     svg.innerHTML = '<use class="rim" href="#s' + t + '"/><use class="enamel" href="#s' + t + 'i"/><use class="mark" href="#i-' + it.i + '" x="' + x + '" y="' + y + '" width="' + z + '" height="' + z + '"/>';
   }
   function setTier(el, it) { el.textContent = say('tier.' + it.r); el.className = el.className.replace(/ ?\btier-\d\b/g, '') + ' tier-' + it.r; }
-  function where(it) { return [it.p, it.c].filter(Boolean).join(', '); }
+  /* 일본어는 마침표와 쉼표가 다르다 */
+  var STOP = D.lang === 'ja' ? '。' : '.', COMMA = D.lang === 'ja' ? '、' : ', ';
+  function where(it) { return [it.p, it.c].filter(Boolean).join(COMMA); }
 
   /* ---------- 저장 ---------- */
   var last = null, S = load(), undo = null;
@@ -69,7 +71,7 @@
   $('quiz').addEventListener('click', function (e) { if (performance.now() - swapAt < 450) { e.preventDefault(); e.stopPropagation(); } }, true);
   function reply(v) {
     var q = list[at]; if (!q) return; undo = null; answer(q.id, v); at++;
-    if (at < list.length) { tell(say('ask.last', { title: q.t }), q.f + '.'); ask(true); return; }
+    if (at < list.length) { tell(say('ask.last', { title: q.t }), q.f + STOP); ask(true); return; }
     swap(); finish(true); $('doneTip').textContent = say('done.last', { title: q.t, fact: q.f });
   }
   $('yes').addEventListener('click', function () { reply(1); }); $('no').addEventListener('click', function () { reply(0); });
@@ -159,7 +161,7 @@
   function stopVideo() { var f = $('screen').querySelector('iframe'); if (f) f.remove(); $('roll').hidden = false; }
   function pick(id) {
     var it = byId[id]; if (!it) return; stopVideo(); if (now) { $('pin-' + now.id).classList.remove('on'); $('pin-' + now.id).removeAttribute('aria-current'); } now = it; $('pin-' + id).classList.add('on'); $('pin-' + id).setAttribute('aria-current', 'true');
-    drawBadge($('scBadge'), it); setTier($('scTier'), it); $('scName').textContent = it.t; $('scFact').textContent = it.f + '.'; $('scPlace').textContent = where(it); $('scPlace').parentNode.classList.toggle('blank', !where(it)); $('scAsk').textContent = it.q; $('scDone').setAttribute('aria-pressed', String(!!S.have[id]));
+    drawBadge($('scBadge'), it); setTier($('scTier'), it); $('scName').textContent = it.t; $('scFact').textContent = it.f + STOP; $('scPlace').textContent = where(it); $('scPlace').parentNode.classList.toggle('blank', !where(it)); $('scAsk').textContent = it.q; $('scDone').setAttribute('aria-pressed', String(!!S.have[id]));
     $('scLink').href = 'https://youtu.be/' + it.v + (it.s ? '?t=' + it.s : ''); shot();
   }
   var shotOk = false;
@@ -207,7 +209,7 @@
     if (w <= 1180) return { x: w * .70, y: v * .43, r: Math.min(w * .30, v * .36) };
     return { x: w * .69, y: v * .435, r: Math.min(w * .285, v * .385) };
   }
-  function here(a, b, c) { $('herePlace').textContent = a; $('hereTrip').textContent = b; $('hereWhen').textContent = c ? ', ' + c : ''; }
+  function here(a, b, c) { $('herePlace').textContent = a; $('hereTrip').textContent = b; $('hereWhen').textContent = c ? COMMA + c : ''; }
   function nowTrip(i) { all('.trip').forEach(function (b) { b.classList.toggle('now', b.dataset.trip !== '' && +b.dataset.trip === i); }); if (i >= 0 && $('trips').scrollWidth > $('trips').clientWidth) { var li = $('trips').children[i + 1]; $('trips').scrollTo({ left: li.offsetLeft - 16, behavior: calm ? 'auto' : 'smooth' }); } }
   function pressTrip(i) { all('.trip').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.trip === (i == null ? '' : String(i)))); }); }
   /* held는 사람이 멈춘 것. 여행이 끝나 천천히 도는 동안에도 멈출 수 있다 */
@@ -238,7 +240,7 @@
     var deckList = [], showT = 0, idleT = 0, lock = null;
     var showNext = function () {
       if (!deckList.length) deckList = D.items.filter(function (i) { return i.r >= 3; }).map(function (i) { return [Math.random(), i]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
-      var it = deckList.pop(), c = $('showCard'); c.classList.add('swap'); setTimeout(function () { drawBadge($('showBadge'), it); setTier($('showTier'), it); $('showPlace').textContent = where(it); $('showName').textContent = it.t; $('showFact').textContent = it.f + '.'; c.classList.remove('swap'); }, calm ? 0 : 700);
+      var it = deckList.pop(), c = $('showCard'); c.classList.add('swap'); setTimeout(function () { drawBadge($('showBadge'), it); setTier($('showTier'), it); $('showPlace').textContent = where(it); $('showName').textContent = it.t; $('showFact').textContent = it.f + STOP; c.classList.remove('swap'); }, calm ? 0 : 700);
     };
     var stir = function () { hero.classList.remove('quietly'); clearTimeout(idleT); idleT = setTimeout(function () { if (big) hero.classList.add('quietly'); }, 3000); };
     var others = function (off) { all('main > *').forEach(function (n) { if (n !== hero && n !== sheet) n.inert = off; }); all('.hero-copy, .deck, .lang', hero).forEach(function (n) { n.inert = off; }); };

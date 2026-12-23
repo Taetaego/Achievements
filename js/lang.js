@@ -1,8 +1,8 @@
-/* 어느 언어로 보여 줄지 고른다. 고른 적이 있으면 그 언어, 없으면 폰이나 브라우저의 언어 설정, 다섯 언어에 없으면 영어.
+/* 어느 언어로 보여 줄지 고른다. 고른 적이 있으면 그 언어, 없으면 폰이나 브라우저의 언어 설정, 여섯 언어에 없으면 영어.
    위치는 묻지도 보내지도 않는다. 머리글에서 가장 먼저 돌아야 다른 언어가 번쩍 보이지 않는다. */
 (function () {
   'use strict';
-  var H = document.documentElement, here = H.getAttribute('data-lang'), up = H.getAttribute('data-up'), KEY = 'life-achievements-lang', CAN = ['ko', 'en', 'es', 'pt', 'pl'], want = '', keep = true;
+  var H = document.documentElement, here = H.getAttribute('data-lang'), up = H.getAttribute('data-up'), KEY = 'life-achievements-lang', CAN = ['ko', 'en', 'es', 'pt', 'pl', 'ja'], want = '', keep = true;
   try { want = localStorage.getItem(KEY) || ''; } catch (e) { keep = false; }
   if (CAN.indexOf(want) < 0) {
     var mine = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en']).map(function (l) { return String(l).toLowerCase().split('-')[0]; }).filter(function (l) { return CAN.indexOf(l) >= 0; });

@@ -7,12 +7,18 @@
 @font-face { font-family: "Latin Title"; src: url("../font/latin-title.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Latin Text"; src: url("../font/latin-500.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
 @font-face { font-family: "Latin Text"; src: url("../font/latin-700.woff2") format("woff2"); font-weight: 700 900; font-display: swap; }
+/* 일본어 */
+@font-face { font-family: "JP Title"; src: url("../font/ja-title.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "JP Text"; src: url("../font/ja-500.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
+@font-face { font-family: "JP Text"; src: url("../font/ja-700.woff2") format("woff2"); font-weight: 700 900; font-display: swap; }
 /* 위 글꼴이 오기 전에 잠깐 쓰는 기기 글꼴. 폭을 본 글꼴에 맞춰 두어야 글꼴이 바뀔 때 여행 단추가 밀리지 않는다(맞추기 전 19px 움직임).
    비율은 네 언어 단추와 제목 글로 잰 평균: 본 글꼴 폭 / 기기 글꼴 폭 */
 @font-face { font-family: "Wait A"; src: local("Arial"), local("ArialMT"); font-weight: 400 600; size-adjust: 101.4%; }
 @font-face { font-family: "Wait A"; src: local("Arial Bold"), local("Arial-BoldMT"); font-weight: 700 900; size-adjust: 100.2%; }
 @font-face { font-family: "Wait R"; src: local("Roboto Medium"), local("Roboto-Medium"); font-weight: 400 600; size-adjust: 101.5%; }
 @font-face { font-family: "Wait R"; src: local("Roboto Bold"), local("Roboto-Bold"); font-weight: 700 900; size-adjust: 104.9%; }
+@font-face { font-family: "Wait JP"; src: local("HiraginoSans-W3"), local("Hiragino Sans W3"), local("NotoSansCJKjp-Regular"), local("Noto Sans CJK JP"); font-weight: 400 600; size-adjust: 92.9%; }
+@font-face { font-family: "Wait JP"; src: local("HiraginoSans-W6"), local("Hiragino Sans W6"), local("NotoSansCJKjp-Bold"), local("Noto Sans CJK JP Bold"); font-weight: 700 900; size-adjust: 91.6%; }
 @font-face { font-family: "Wait Title A"; src: local("Arial Bold"), local("Arial-BoldMT"); size-adjust: 103.9%; }
 @font-face { font-family: "Wait Title R"; src: local("Roboto Bold"), local("Roboto-Bold"); size-adjust: 109.8%; }
 
@@ -450,6 +456,14 @@ body:has(.no-js) :is(.deck, .count, .skip, a[href="#quiz"], .chips, .mine, .scen
   :root:not(:lang(ko)) { --h-quiz: 532px; --h-ask-text: 87px; }
   :root:not(:lang(ko)) .scene-ask { min-height: 63px; }
 }
+/* 일본어: 칸 높이는 위 네 언어의 값을 그대로 쓰고 글꼴과 줄바꿈만 다르다. 낱말 사이에 빈칸이 없어 keep-all이면 한 줄이 통째로 넘친다.
+   글은 문절에서 끊고(auto-phrase, 크롬만 안다), 모르는 브라우저는 글자 사이에서 끊는다 */
+:root:lang(ja) {
+  --display: "JP Title", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic", sans-serif;
+  --body: "JP Text", "Wait JP", "Hiragino Sans", "Noto Sans CJK JP", "Yu Gothic", sans-serif;
+}
+:root:lang(ja) body { word-break: normal; word-break: auto-phrase; line-break: strict; }
+:root:lang(ja) .shelf-num { gap: var(--s-pix); }
 @media (prefers-reduced-motion: reduce) {
   .fresh, .sheet[open] { animation: none; }
   .show-card, .big-bar, .mine-dot, .day-hi, .pin .badge, .pin-name { transition: none; }
