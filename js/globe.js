@@ -272,9 +272,11 @@
       pts[e.pointerId] = p; var ids = Object.keys(pts);
       if (ids.length === 2) { var a = pts[ids[0]], b = pts[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) self.zoom(want.zoom * d / pinch, true); pinch = d; held = 5; return; }
       if (!drag || drag.id !== e.pointerId) return; var dx = p.x - drag.x, dy = p.y - drag.y, k = 57.3 / R(), dt = Math.max(8, e.timeStamp - drag.t) / 1000; moved += Math.abs(dx) + Math.abs(dy);
-      want.lon -= dx * k; want.lat = Math.max(-80, Math.min(80, want.lat + dy * k * (e.pointerType === 'mouse' ? 1 : 0.6))); spinV = spinV * 0.6 + (-dx * k / dt) * 0.4; drag.x = p.x; drag.y = p.y; drag.t = e.timeStamp; held = 4; ov.style.cursor = 'grabbing'; wake();
+      want.lon -= dx * k; want.lat = Math.max(-80, Math.min(80, want.lat + dy * k)); spinV = spinV * 0.6 + (-dx * k / dt) * 0.4; drag.x = p.x; drag.y = p.y; drag.t = e.timeStamp; held = 4; ov.style.cursor = 'grabbing'; wake();
     });
     function up(e) { if (!pts[e.pointerId]) return; delete pts[e.pointerId]; pinch = 0; if (drag && drag.id === e.pointerId) { var p = xy(e); if (moved < 8 && e.type === 'pointerup' && !Object.keys(pts).length) { var h = near(p, e.pointerType === 'mouse' ? 20 : 28); if (h) tapPin = h; else if (e.timeStamp - tapAt < 320) { self.zoom(want.zoom > 1.3 ? 1 : 1.9); tapAt = 0; } else tapAt = e.timeStamp; } if (e.timeStamp - drag.t > 90 || opt.still) spinV = 0; spinV = Math.max(-220, Math.min(220, spinV)); drag = null; ov.style.cursor = ''; } var left = Object.keys(pts)[0]; if (left) { drag = { x: pts[left].x, y: pts[left].y, id: +left, t: e.timeStamp }; moved = 99; spinV = 0; } }
+    // 지구 위에서 민 손가락은 위아래로도 지구를 돌린다. 여기서 막지 않으면 브라우저가 화면 넘기기로 가져간다. 지구 밖에서 시작한 손가락은 그대로 화면을 넘긴다
+    ov.addEventListener('touchmove', function (e) { if (e.cancelable && Object.keys(pts).length) e.preventDefault(); }, { passive: false });
     // 손을 떼는 순간 창을 열면 뒤이어 오는 click이 그 창에 떨어져 닫히거나 영상이 틀어진다. 그래서 click이 온 뒤에 연다
     ov.addEventListener('click', function () { var h = tapPin; tapPin = null; if (h && opt.onPin) opt.onPin(h.id); });
     ov.addEventListener('pointerup', up); ov.addEventListener('pointercancel', up); ov.addEventListener('pointerleave', function () { if (hover) { hover = null; wake(); } });
